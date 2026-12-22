@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>Our story carousel: round 2 demos</title>
+<title>Our story carousel demo</title>
 <meta name="claude:search" content="A working demo of five swipe carousel ideas for a café's Our story page, shown in phone or laptop layout. Pick 1 to 5 at the top, then swipe, tap or use the arrows to move between the three words Raw, Real and Unfiltered. Dark brown page with soft yellow and light blue type and large food and coffee photos.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Instrument+Serif:ital@0;1&display=swap">
 <style>
@@ -294,11 +294,11 @@ const IMG=["data:image/webp;base64,UklGRpzQAQBXRUJQVlA4IJDQAQDwAQedASrAA7AEPok+m
 document.querySelectorAll('img[data-i]').forEach(im=>im.src=IMG[+im.dataset.i]);
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const ABOUT={
- 1:'<b>1 · The reel.</b> Full-width photo, the three words are the progress line. Swipe, or tap a word. Plays by itself until you touch it.',
- 2:'<b>2 · Through the U.</b> The photos slide behind a U-shaped window. Swipe the window.',
- 3:'<b>3 · The film strip.</b> The picture in the middle is in full colour, the others wait in grey. Swipe the strip.',
- 4:'<b>4 · Lights on.</b> Swipe the big words. The one in the middle lights up like the sign and the photo changes.',
- 5:'<b>5 · Three doors.</b> All three are always in view. Tap a closed one, or swipe, to open it.'};
+ 1:'<b>1 · The reel.</b> Full-width photo, the three words are the progress line. Swipe or tap. Plays by itself until you touch it.',
+ 2:'<b>2 · Through the U.</b> The photos slide behind a U-shaped window. Swipe or tap the window.',
+ 3:'<b>3 · The film strip.</b> The picture in the middle is in full colour, the others wait in grey. Swipe or tap the strip.',
+ 4:'<b>4 · Lights on.</b> Swipe or tap the big words. The one in the middle lights up like the sign and the photo changes.',
+ 5:'<b>5 · Three doors.</b> All three are always in view. Tap or swipe to open the next.'};
 const start={};
 
 /* a native snap scroller; where there is nothing to scroll (laptop strips) it just switches */
@@ -316,6 +316,9 @@ function car(sec,onIndex){
     else{set(k);measure()}};
   track.addEventListener('scroll',()=>{const k=measure();if(k!==cur)set(k)},{passive:true});
   track.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){go(cur+1);e.preventDefault()}if(e.key==='ArrowLeft'){go(cur-1);e.preventDefault()}});
+  track.addEventListener('click',e=>{const kid=e.target.closest('.track>*');const x=kids.indexOf(kid);
+    if(x>=0&&x!==cur){go(x);return}
+    const r=track.getBoundingClientRect();go(cur+((e.clientX-r.left)<r.width*.28&&scrollable()?-1:1))});
   $$('[data-next]',sec).forEach(b=>b.addEventListener('click',()=>go(cur+1)));
   $$('[data-prev]',sec).forEach(b=>b.addEventListener('click',()=>go(cur-1)));
   $$('[data-go]',sec).forEach(b=>b.addEventListener('click',()=>go(+b.dataset.go)));
@@ -335,18 +338,18 @@ const mark=(list,k)=>list.forEach((el,x)=>el.classList.toggle('on',x===k));
 (()=>{const sec=$('.o2'),cap=$$('.capx>div',sec),dots=$$('.dots i',sec);const c=car(sec,k=>{mark(cap,k);mark(dots,k)});start[2]=c.start})();
 /* 3 */
 (()=>{const sec=$('.o3'),cap=$$('.capx>div',sec);const c=car(sec,k=>mark(cap,k));
-  c.kids.forEach((f,x)=>{f.addEventListener('click',()=>c.go(x));f.addEventListener('mouseenter',()=>{if(document.body.classList.contains('wide'))c.go(x)})});start[3]=c.start})();
+  c.kids.forEach((f,x)=>f.addEventListener('mouseenter',()=>{if(document.body.classList.contains('wide'))c.go(x)}));start[3]=c.start})();
 /* 4 */
 (()=>{const sec=$('.o4'),bg=$$('.bg img',sec),dots=$$('.dots i',sec);const c=car(sec,k=>{mark(bg,k);mark(dots,k)});
-  c.kids.forEach((f,x)=>{f.addEventListener('click',()=>{if(x!==c.i)c.go(x)});f.addEventListener('mouseenter',()=>{if(document.body.classList.contains('wide'))c.go(x)})});start[4]=c.start})();
+  c.kids.forEach((f,x)=>f.addEventListener('mouseenter',()=>{if(document.body.classList.contains('wide'))c.go(x)}));start[4]=c.start})();
 /* 5 */
 (()=>{const sec=$('.o5'),box=$('.doors',sec),doors=$$('.door',sec);let i=0,x0=null;
   const open=k=>{i=(k+3)%3;mark(doors,i)};
-  doors.forEach((d,x)=>{d.addEventListener('click',()=>open(x));d.addEventListener('mouseenter',()=>{if(document.body.classList.contains('wide'))open(x)})});
+  doors.forEach((d,x)=>{d.addEventListener('click',()=>open(x===i?i+1:x));d.addEventListener('mouseenter',()=>{if(document.body.classList.contains('wide'))open(x)})});
   box.addEventListener('pointerdown',e=>x0=e.clientX);
-  box.addEventListener('pointerup',e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(Math.abs(d)>34){e.preventDefault();setTimeout(()=>open(Math.max(0,Math.min(2,i+(d<0?1:-1)))),0);box.dataset.swiped=1;setTimeout(()=>delete box.dataset.swiped,50)}});
+  box.addEventListener('pointerup',e=>{if(x0===null)return;const d=e.clientX-x0;x0=null;if(Math.abs(d)>34){e.preventDefault();setTimeout(()=>open(i+(d<0?1:-1)),0);box.dataset.swiped=1;setTimeout(()=>delete box.dataset.swiped,50)}});
   box.addEventListener('click',e=>{if(box.dataset.swiped)e.stopPropagation()},true);
-  box.addEventListener('keydown',e=>{if(e.key==='ArrowRight')open(Math.min(2,i+1));if(e.key==='ArrowLeft')open(Math.max(0,i-1))});
+  box.addEventListener('keydown',e=>{if(e.key==='ArrowRight')open(i+1);if(e.key==='ArrowLeft')open(i-1)});
   start[5]=open;
 })();
 
