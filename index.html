@@ -11,7 +11,7 @@ html{scrollbar-width:none;background:var(--dark)}html::-webkit-scrollbar{display
 body{color:var(--cream);font:400 16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 img{display:block;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
-.phone{max-width:420px;margin:0 auto;background:var(--bg);min-height:100vh;overflow-x:hidden;container-type:inline-size}
+.phone{max-width:420px;margin:0 auto;background:var(--bg);min-height:100vh;overflow-x:clip;container-type:inline-size}
 .eb{font:600 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--y)}
 .unf{color:var(--blue)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -44,7 +44,8 @@ h1{font:400 40px/.98 var(--serif);margin-top:14px}
 /* every sideways mover is a native scroller, so it follows the finger */
 .track{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .track::-webkit-scrollbar{display:none}
-.track>*{min-width:0;scroll-snap-align:center;scroll-snap-stop:always}
+.track>*{min-width:0;scroll-snap-align:center;scroll-snap-stop:always;cursor:pointer}
+.track.moving{scroll-snap-type:none}
 .capx{display:grid}
 .capx>div{grid-area:1/1;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;pointer-events:none}
 .capx>div.on{opacity:1;transform:none}
@@ -285,7 +286,7 @@ h1{font:400 40px/.98 var(--serif);margin-top:14px}
 <section class="next">
  <span class="eb">Our only rule</span><h3>Come as <em>you are.</em></h3>
  <p>For ten minutes or three hours, on your own, with a laptop or with the whole family. The table is yours.</p>
- <small>The rest of the Our story page carries on from here, unchanged.</small>
+ <small>The rest of the Our story page carries on from here, unchanged. Demo version 3.</small>
 </section>
 </div>
 
@@ -312,9 +313,17 @@ function car(sec,onIndex){
     return best};
   const set=k=>{cur=k;kids.forEach((c,x)=>c.classList.toggle('on',x===k));onIndex(k)};
   const go=(k,smooth=true)=>{k=(k+kids.length)%kids.length;
-    if(scrollable()){const c=kids[k];track.scrollTo({left:c.offsetLeft-(track.clientWidth-c.offsetWidth)/2,behavior:smooth?'smooth':'auto'});if(!smooth){set(k);measure()}}
-    else{set(k);measure()}};
-  track.addEventListener('scroll',()=>{const k=measure();if(k!==cur)set(k)},{passive:true});
+    if(!scrollable()){set(k);measure();return}
+    const c=kids[k],to=c.offsetLeft-(track.clientWidth-c.offsetWidth)/2,from=track.scrollLeft;
+    cancelAnimationFrame(raf);
+    if(!smooth||Math.abs(to-from)<2){track.classList.remove('moving');track.scrollLeft=to;set(k);measure();return}
+    track.classList.add('moving');set(k);const t0=performance.now(),dur=420;
+    const step=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);track.scrollLeft=from+(to-from)*e;measure();
+      if(p<1)raf=requestAnimationFrame(step);else{track.scrollLeft=to;track.classList.remove('moving');measure()}};
+    raf=requestAnimationFrame(step)};
+  let raf=0;
+  ['touchstart','wheel','pointerdown'].forEach(t=>track.addEventListener(t,()=>{if(track.classList.contains('moving')){cancelAnimationFrame(raf);track.classList.remove('moving')}},{passive:true}));
+  track.addEventListener('scroll',()=>{if(track.classList.contains('moving'))return;const k=measure();if(k!==cur)set(k)},{passive:true});
   track.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){go(cur+1);e.preventDefault()}if(e.key==='ArrowLeft'){go(cur-1);e.preventDefault()}});
   track.addEventListener('click',e=>{const kid=e.target.closest('.track>*');const x=kids.indexOf(kid);
     if(x>=0&&x!==cur){go(x);return}
